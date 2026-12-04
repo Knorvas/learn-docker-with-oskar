@@ -1,0 +1,17 @@
+Hypotes:
+	'ls /usr/share/nginx/html' = kollar vad för filer som finns i /usr/share/nginx/html.
+
+	'cat /etc/nginx/conf.d/default.conf' = läser vad som är i "/etc/nginx/conf.d/default.conf".
+
+	'nginx -t' = något med nginx att göra.
+
+	'exit' = går ut ur docker containerns terminal.
+
+Resultat:
+	'ls /usr/share/nginx/html' = kollar vad för filer som finns i /usr/share/nginx/html.
+
+	'cat /etc/nginx/conf.d/default.conf' = läser vad som är i "/etc/nginx/conf.d/default.conf".
+
+	'nginx -t' = Använder nginx med -t "-T : test configuration, dump it and exit"
+
+	'exit' = går ut ur docker containerns terminal.
