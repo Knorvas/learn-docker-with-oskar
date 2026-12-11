@@ -1,0 +1,2 @@
+Båda versioner kan köras eftersom de är två olika containers.
+Containern stannar inte igång och kan inte nås. Efter 10 seconder stängs den av.
