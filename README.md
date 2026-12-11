@@ -81,6 +81,12 @@ och den öppnas på **http://localhost:5283**.
 Kursappen kontrollerar dina övningar **varje gång du sparar**, hittar lärarpanelen i klassrummet av sig själv
 och tar emot lärarens exit tickets. Låt den vara igång under lektionen. Klicka på **⚙ Inställningar** och skriv ditt namn.
 
+**Kursappen sparar och pushar åt dig.** När du har sparat och varit stilla en och en halv minut gör den en commit
+(`Autosparat av Kursappen …`) och pushar till din fork, högst var fjärde minut. Då rättas ditt arbete och läraren ser din
+progression, även om du glömmer att pusha. Den hämtar också lärarens nya övningar av sig själv (dina svar vinner vid krock).
+Kursappen startar med Windows. Du kan fortfarande committa och pusha själv, med egna meddelanden.
+Står det en röd ruta om push: kör `git push` en gång i terminalen och logga in på GitHub.
+
 ### Steg 7: Sätt igång
 
 ```powershell

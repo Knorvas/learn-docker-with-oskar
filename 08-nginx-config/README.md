@@ -30,6 +30,7 @@ docker run -d --name webbconf -p 8080:80 webb-config
 ## Uppgift 1: Konfigurationen är giltig
 
 Kör `docker run --rm webb-config nginx -t`. Du ska se `syntax is ok` och `test is successful`.
+Mallen är redan giltig, så uppgiften räknas först när din ändrade konfiguration också klarar någon av uppgift 2–6.
 Ta sedan bort ett semikolon med flit, bygg om och läs felmeddelandet. Det talar om vilken rad som är fel. Rätta det.
 
 ## Uppgift 2: /health

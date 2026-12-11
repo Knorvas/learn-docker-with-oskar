@@ -11,6 +11,7 @@ Användning:
   python3 kontroll.py --json fil      spara resultatet som JSON
   python3 kontroll.py --progression fil.json     skriv progressionsraden (för läraren)
   python3 kontroll.py --sammanfattning fil.json  skriv en tabell (för GitHub Actions)
+  python3 kontroll.py --detaljer fil.json        skriv varje uppgift med meddelande (för lärarpanelen)
 
 Testernas namn börjar alltid med övningens nummer, t.ex. "03 · Uppgift 2 · Ny sida om.html".
 """
@@ -426,10 +427,12 @@ def kontroll_08():
         with Miljo("08") as m:
             tagg = m.bygg(o.mapp)
             kod, ut = docker("run", "--rm", "--label", "kursappen.kontroll=1", tagg, "nginx", "-t", timeout=60)
-            o.satt(1, kod == 0, "nginx -t hittade fel: " + sista_rad(ut))
             if kod != 0:
+                o.satt(1, False, "nginx -t hittade fel: " + sista_rad(ut))
                 o.resten("Rätta felet i default.conf först (uppgift 1).")
                 return o
+            # Mallen är redan giltig: uppgift 1 räknas först när något av det nya fungerar.
+            o.satt(1, False, "Konfigurationen är giltig, men inget av det nya fungerar än. Börja med /health.")
             namn = m.kor(tagg, alias="webb")
             vard = f"http://{m.adress(namn, 'webb')}"
             vanta(lambda: hamta(vard + "/").status, 20)
@@ -448,6 +451,8 @@ def kontroll_08():
                    f"Svaret var {r.status}, men inte din html/404.html. Behövs error_page?")
             r = hamta(vard + "/")
             o.satt(6, r.huvud.get("x-kurs", "").strip() == "docker", "Svaret saknar headern X-Kurs: docker.")
+            if any(o.resultat[i][0] for i in range(2, 7)):
+                o.satt(1, True)
     except Fel as fel:
         o.resten(str(fel))
     return o
@@ -1551,6 +1556,20 @@ def sammanfattning(resultat):
     return "\n".join(rader)
 
 
+def detaljer(resultat):
+    """Varje uppgift med namn, ok och meddelande, per övning. Lärarpanelen läser det från en check run."""
+    ovningar = {}
+    for t in resultat["tester"]:
+        nr = t["nr"]
+        o = ovningar.setdefault(nr, {"nr": nr, "namn": OVNINGAR.get(nr, ("", ""))[1], "tester": []})
+        namn = t["namn"][len(nr) + 3:] if t["namn"].startswith(nr + " · ") else t["namn"]
+        o["tester"].append({"namn": namn, "ok": bool(t["ok"]), "meddelande": "" if t["ok"] else (t["meddelande"] or "")[:300]})
+    for nr, fel in resultat.get("avbrutna", {}).items():
+        o = ovningar.setdefault(nr, {"nr": nr, "namn": OVNINGAR.get(nr, ("", ""))[1], "tester": []})
+        o["fel"] = fel[:300]
+    return {"v": 1, "kurs": "docker", "ovningar": [ovningar[n] for n in sorted(ovningar)]}
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("ovningar", nargs="*", help="övningsnummer, t.ex. 03 06 (tomt = alla)")
@@ -1558,12 +1577,15 @@ def main():
     p.add_argument("--progression", metavar="JSON", help="skriv progressionsraden från en resultatfil")
     p.add_argument("--sammanfattning", metavar="JSON", help="skriv en tabell från en resultatfil")
     p.add_argument("--statusar", metavar="JSON", help="skriv GitHub-statusarna (namn TAB text), en per rad")
+    p.add_argument("--detaljer", metavar="JSON", help="skriv alla uppgifter med meddelanden som JSON (för lärarpanelen)")
     p.add_argument("--stada", action="store_true", help="ta bort rester från kontroller som avbröts")
     a = p.parse_args()
-    if a.progression or a.sammanfattning or a.statusar:
-        with open(a.progression or a.sammanfattning or a.statusar, encoding="utf-8") as f:
+    if a.progression or a.sammanfattning or a.statusar or a.detaljer:
+        with open(a.progression or a.sammanfattning or a.statusar or a.detaljer, encoding="utf-8") as f:
             r = json.load(f)
-        if a.statusar:
+        if a.detaljer:
+            print(json.dumps(detaljer(r), ensure_ascii=False))
+        elif a.statusar:
             for namn, text in statusar(r):
                 print(f"{namn}\t{text}")
         else:

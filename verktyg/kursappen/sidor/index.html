@@ -24,6 +24,8 @@
   .ruta code { background: rgba(0,0,0,.08); padding: 1px 5px; border-radius: 4px; font-size: 13px; }
   .ruta.rod { background: #fdecec; color: #7a1f1f; border: 1px solid #f3b7b7; }
   .ruta.gul { background: #fff7db; color: #6b5300; border: 1px solid #f1dc8c; }
+  .autopush { font-size: 13px; color: #5b6472; margin: -4px 0 12px; }
+  .autopush.fel { color: #a12a2a; }
   .kort { background: var(--kort); border: 1px solid var(--linje); border-radius: 12px; }
   .oversikt { padding: 18px; display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; align-items: center; margin-bottom: 16px; }
   .stort { font-size: 34px; font-weight: 700; grid-row: span 2; }
@@ -135,6 +137,9 @@ function ritaStatus(s) {
     <code>git remote add upstream https://github.com/OskarRayFrayssinet/learn-docker-with-oskar.git</code></div>`);
   if (s.docker === false) rutor.push(`<div class="ruta rod"><b>Docker svarar inte.</b> Starta Docker Desktop. Resultaten nedan är från förra kontrollen.</div>`);
   if (s.nyVersion) rutor.push(`<div class="ruta gul">Läraren har uppdaterat Kursappen. Den startar om av sig själv…</div>`);
+  const ap = s.autopush || {};
+  if (ap.lage === "fel") rutor.push(`<div class="ruta rod"><b>Ditt arbete skickas inte till GitHub.</b> ${esc(ap.meddelande)}</div>`);
+  else if (ap.meddelande) rutor.push(`<div class="autopush" title="Kursappen sparar (commit) och pushar ditt arbete av sig själv när du har sparat och varit stilla en stund.">☁ ${esc(ap.meddelande)}</div>`);
   $("rutor").innerHTML = rutor.join("");
 
   const p = s.totalt ? Math.round(100 * s.godkanda / s.totalt) : 0;
