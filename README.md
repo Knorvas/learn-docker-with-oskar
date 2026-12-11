@@ -228,6 +228,12 @@ git log --oneline HEAD..upstream/main
 .\uppdatera.cmd
 ```
 
+**Saknar du `uppdatera.cmd`?** Då är ditt repo för gammalt. Öppna
+[uppdatera-forsta-gangen.cmd](https://github.com/OskarRayFrayssinet/learn-docker-with-oskar/blob/main/uppdatera-forsta-gangen.cmd)
+på GitHub, klicka på **Download raw file** (pilen nedåt) och dubbelklicka på filen. Säger Windows *Windows skyddade datorn*:
+klicka **Mer information** och **Kör ändå**. Filen hittar din repomapp, sparar ditt arbete, hämtar lärarens version och
+installerar Kursappen. Sedan räcker `uppdatera.cmd`.
+
 Skriptet sparar ditt arbete (commit), hämtar lärarens ändringar, slår ihop och pushar. Har både du och läraren ändrat
 samma rader, t.ex. i `svar.txt` eller `slutsatser.md`, **behålls dina rader**, så det blir aldrig `CONFLICT`.
 Har du fastnat i en gammal konflikt avbryter skriptet den först. Kursappen startar om av sig själv om läraren har uppdaterat den.

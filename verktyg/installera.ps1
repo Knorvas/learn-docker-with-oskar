@@ -68,22 +68,31 @@ function Prova-Python($kommando, $argument) {
     return $null
 }
 
-$python = $null
-# Pythonstartaren "py" och python.exe i PATH (inte Microsoft Store-genvägen, som bara öppnar Store)
-if (Get-Command py -ErrorAction SilentlyContinue) { $python = Prova-Python 'py' @('-3') }
-if (-not $python) {
-    foreach ($kandidat in (Get-Command python.exe -All -ErrorAction SilentlyContinue | Where-Object { $_.Source -notlike '*\WindowsApps\*' -and $_.Source -notlike "$pyMapp*" })) {
-        $python = Prova-Python $kandidat.Source @()
-        if ($python) { break }
+function Hitta-Python {
+    # Pythonstartaren "py" och python.exe i PATH (inte Microsoft Store-genvägen, som bara öppnar Store)
+    if (Get-Command py -ErrorAction SilentlyContinue) {
+        $p = Prova-Python 'py' @('-3')
+        if ($p) { return $p }
     }
-}
-# Vanliga installationsmappar, om PATH inte är uppdaterad än (t.ex. direkt efter winget)
-if (-not $python) {
+    foreach ($kandidat in (Get-Command python.exe -All -ErrorAction SilentlyContinue | Where-Object { $_.Source -notlike '*\WindowsApps\*' -and $_.Source -notlike "$pyMapp*" })) {
+        $p = Prova-Python $kandidat.Source @()
+        if ($p) { return $p }
+    }
+    # Vanliga installationsmappar, om PATH inte är uppdaterad än (t.ex. direkt efter winget)
     $mappar = @("$env:LOCALAPPDATA\Programs\Python", "$env:ProgramFiles\Python*", "${env:ProgramFiles(x86)}\Python*")
     foreach ($kandidat in (Get-ChildItem -Path $mappar -Filter python.exe -Recurse -Depth 2 -ErrorAction SilentlyContinue | Sort-Object FullName -Descending)) {
-        $python = Prova-Python $kandidat.FullName @()
-        if ($python) { break }
+        $p = Prova-Python $kandidat.FullName @()
+        if ($p) { return $p }
     }
+    return $null
+}
+
+$python = Hitta-Python
+# Ingen Python: installera den med winget (för dig, utan administratörsrättigheter)
+if (-not $python -and (Get-Command winget -ErrorAction SilentlyContinue)) {
+    Write-Host "Installerar Python 3.13 åt dig med winget (tar någon minut, görs en gång) ..."
+    winget install -e --id Python.Python.3.13 --scope user --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
+    $python = Hitta-Python
 }
 if ($python) {
     Write-Host "Använder Python som redan finns: $python"
@@ -111,10 +120,8 @@ if ($python) {
     if (Test-Path $egen) { $python = Prova-Python $egen @() }
     if (-not $python) {
         Write-Host ""
-        Write-Host "Hittar ingen Python som fungerar." -ForegroundColor Red
-        Write-Host "Datorn stoppar kanske program i din profil. Installera Python så här och kör sedan installera.cmd igen:"
-        Write-Host "  winget install -e --id Python.Python.3.13"
-        Write-Host "Stäng PowerShell-fönstret efter winget och öppna ett nytt innan du kör installera.cmd."
+        Write-Host "Kunde inte sätta upp Python på den här datorn." -ForegroundColor Red
+        Write-Host "Räck upp handen och visa den här rutan."
         exit 1
     }
     Write-Host "Använder kursens egen Python: $python"
