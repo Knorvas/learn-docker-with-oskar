@@ -18,7 +18,7 @@ import websockets
 
 from kommandon import svara, valkomna
 
-URL = os.environ.get("CHATT_URL", "ws://chattserver:3000")
+URL = os.environ.get("CHATT_URL", "ws://chattserver:4000")
 NAMN = os.environ.get("BOT_NAMN", "Bot")
 
 
