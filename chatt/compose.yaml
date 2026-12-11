@@ -9,4 +9,7 @@ services:
     build: ./klient
     ports:
       - "8082:80"
-  
+  klient3:
+    build: ./klient
+    ports:
+      - "8083:80"

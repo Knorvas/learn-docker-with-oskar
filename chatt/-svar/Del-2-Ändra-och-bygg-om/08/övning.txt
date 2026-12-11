@@ -1,0 +1,1 @@
+Om varje klient inte har sin egen kommer alla klienter använda samma, vilket betyder att om du pratar med en person kommer du prata med alla personer som har den klienten. Alla måste dock lyssna på port 80 för att få alla messages. 

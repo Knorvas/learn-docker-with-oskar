@@ -2,14 +2,14 @@
 <html lang="sv">
     <head>
         <meta charset="utf-8">
-        <title>Geek-talk</title>
+        <title>Chatt</title>
     </head>
     <body>
-        <h1>Geek-talk</h1>
+        <h1>Geektalk</h1>
         <input id="namn" placeholder="Username">
         <div id="logg" style="border:1px solid #888;height:250px;overflow:auto;margin:8px 0"></div>
         <input id="text" placeholder="Send a message" size="40">
-        <button id="Send">send</button>
+        <button id="knapp">Skicka</button>
 
         <script>
             const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
@@ -24,7 +24,7 @@
                 logg.scrollTop = logg.scrollHeight;
             };
 
-            function send() {
+            function skicka() {
                 if (!text.value.trim()) return;
                 ws.send((namn.value || 'anonym') + ': ' + text.value);
                 text.value = '';
