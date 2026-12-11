@@ -1,0 +1,2 @@
+Eftersom alla klienter använder samma index.html kommer alla klienter se lika dana ut.
+Det syns bara efter --build eftersom filerna i containern inte är de som finns i chatt mappen. När du gör --build kör den yaml filen som kopierar filerna från chatt in I containern.

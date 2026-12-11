@@ -5,11 +5,11 @@
         <title>Chatt</title>
     </head>
     <body>
-        <h1>Chattrum</h1>
-        <input id="namn" placeholder="Ditt namn">
+        <h1>Geektalk</h1>
+        <input id="namn" placeholder="Username">
         <div id="logg" style="border:1px solid #888;height:250px;overflow:auto;margin:8px 0"></div>
-        <input id="text" placeholder="Skriv ett meddelande" size="40">
-        <button id="knapp">Skicka</button>
+        <input id="text" placeholder="Send a message" size="40">
+        <button id="Send">send</button>
 
         <script>
             const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
@@ -24,7 +24,7 @@
                 logg.scrollTop = logg.scrollHeight;
             };
 
-            function skicka() {
+            function send() {
                 if (!text.value.trim()) return;
                 ws.send((namn.value || 'anonym') + ': ' + text.value);
                 text.value = '';
