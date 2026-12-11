@@ -3,8 +3,8 @@
 **Läs först:** [Guide: Python för nätverk](../guider/python-natverk.md)
 **Bra att ha gjort:** övning 03 (subnät) och 04 (portar och protokoll). Nu gör du samma saker i kod.
 
-Python fick du när du körde `installera.cmd` (Kursappen använder det). Säger PowerShell att `python` inte finns:
-öppna ett nytt PowerShell-fönster. Här skriver du funktioner som räknar på adresser,
+Du behöver Python på datorn (`python --version`). Saknas det: `winget install -e --id Python.Python.3.13`,
+och öppna sedan ett nytt PowerShell-fönster. Här skriver du funktioner som räknar på adresser,
 pratar med nätverket och till sist en egen **server** som körs i en container.
 
 ```

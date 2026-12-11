@@ -2,12 +2,17 @@
 
   - bevakar elevens filer och kör kontrollerna för den övning som ändrats
   - visar resultatet på http://localhost:5283 och uppdateras av sig själv
-  - hittar lärarpanelen i klassrummet, skickar progressionen dit och tar emot exit tickets
+  - visar kursens innehåll (README, guider och övningar) så att det är lätt att läsa och hitta
+  - är bara elevens egen: den skickar ingenting till läraren (läraren ser det som är pushat till GitHub)
   - sparar (commit) och pushar elevens arbete av sig själv, så att autorättningen och läraren
     ser progressionen utan att eleven behöver komma ihåg att pusha
 
 Installera:  installera.cmd i repots rotmapp (ikon i Start-menyn och på skrivbordet)
 Kör direkt:  dashboard.cmd i repots rotmapp
+
+På Windows körs appen i en container (kursappen-docker), så eleven behöver ingen Python på datorn.
+Containern har repot på /kurs och Dockers socket. Det som måste göras på datorn (pusha med elevens
+inloggning, hitta lärarpanelen i nätverket) gör verktyg/bakgrund.ps1, som skriver till .git/kursappen.
 
 Kontrollerna körs i en container (imagen kursappen-kontroll, som appen bygger
 själv), eftersom de måste kunna nå de testcontainrar de startar.
@@ -29,6 +34,7 @@ import sys
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import subprocess
 import uuid
@@ -40,6 +46,7 @@ KURS = os.environ.get("KURS_MAPP") or os.path.abspath(os.path.join(APPMAPP, ".."
 DATA = os.environ.get("DATA_MAPP") or os.path.join(
     os.environ.get("APPDATA") or os.path.join(os.path.expanduser("~"), ".config"), "KursappenDocker")
 PORT = int(os.environ.get("PORT", "5283"))
+I_DOCKER = os.environ.get("KURSAPPEN_I_DOCKER") == "1"   # appen körs i containern kursappen-docker
 LARAREN = "OskarRayFrayssinet"
 KURS_ID = "docker"
 UPPTACKT_PORT = 5282
@@ -222,6 +229,8 @@ def kontrollimage():
 
 def bygg_kontrollimage(visa=False):
     """Bygger kontroll-imagen om den saknas. Returnerar ett felmeddelande, eller None om allt gick bra."""
+    if I_DOCKER:
+        return None  # appen körs redan i kontroll-imagen
     namn = kontrollimage()
     if docker("image", "inspect", namn)[0] == 0:
         return None
@@ -238,6 +247,14 @@ def bygg_kontrollimage(visa=False):
 
 def kor_kontroll(*argument, timeout=1800):
     """Kör kontroll.py i en container med repot på /kurs och Dockers socket."""
+    if I_DOCKER:
+        # Appen körs redan i en sådan container: kör kontroll.py direkt
+        try:
+            p = subprocess.run([sys.executable, os.path.join(KONTROLLMAPP, "kontroll.py"), *argument], capture_output=True,
+                               text=True, encoding="utf-8", errors="replace", timeout=timeout, cwd=KURS)
+            return p.returncode, (p.stdout or "") + (p.stderr or "")
+        except subprocess.TimeoutExpired:
+            return 124, "Kontrollen tog för lång tid."
     return docker("run", "--rm", "-v", f"{KURS}:/kurs", "-v", "/var/run/docker.sock:/var/run/docker.sock",
                   kontrollimage(), "python", "/kurs/verktyg/kontroll/kontroll.py", *argument, timeout=timeout)
 
@@ -412,6 +429,12 @@ def bevaka():
 
 # --------------------------------------------------------------------------- autopush
 
+# Filer som läraren äger: efter en hämtning är de alltid exakt lärarens version (elevens svar och kod rörs inte)
+LARARENS_FILER = ["verktyg", ".github", "guider", "README.md", "COMMANDS.md", "installera.cmd", "avinstallera.cmd",
+                  "dashboard.cmd", "dashboard.sh", "testa.cmd", "testa.sh", "uppdatera.cmd", "uppdatera.sh",
+                  ".gitattributes", ".gitignore", ":(glob)*/README.md", ":(glob)*/bilder/README.md"]
+
+
 class Autopush:
     """Committar och pushar elevens arbete av sig själv till elevens fork.
 
@@ -437,6 +460,10 @@ class Autopush:
         self.senast_andrat = time.time()
 
     def lage(self):
+        if I_DOCKER:
+            # bakgrund.ps1 på datorn pushar (med elevens inloggning) och skriver hur det gick
+            d = las_json(os.path.join(DATA, "autopush.json"), {})
+            return {"lage": d.get("lage", "vantar"), "meddelande": d.get("meddelande", ""), "senast": d.get("senast")}
         return {"lage": self.lage_, "meddelande": self.meddelande, "senast": self.senast_pushat}
 
     @staticmethod
@@ -540,6 +567,11 @@ class Autopush:
                 self.git("merge", "--abort")
                 self.satt("fel", "Lärarens uppdatering gick inte att slå ihop. Kör uppdatera.cmd.")
                 return False
+        # Lärarens filer ska vara exakt lärarens version (en sammanslagning kan annars ge en blandning)
+        self.git("checkout", f"upstream/{gren}", "--", *LARARENS_FILER)
+        self.git("add", "-A", "--", *LARARENS_FILER)
+        if self.git("diff", "--cached", "--quiet")[0] != 0:
+            self.git("commit", "-q", "-m", "Lärarens filer som läraren har dem")
         print("autopush: hämtade lärarens uppdatering")
         return True
 
@@ -578,6 +610,13 @@ class Lararkoppling:
     @staticmethod
     def upptack():
         """Frågar hela nätverket efter lärarpanelen. Den svarar med sin port (samma som C#-kursens Kursapp)."""
+        if I_DOCKER:
+            # Från en container når frågan inte klassrummets nätverk. bakgrund.ps1 frågar och skriver adressen hit.
+            try:
+                with open(os.path.join(DATA, "larare.txt"), encoding="utf-8-sig") as f:
+                    return f.read().strip() or None
+            except OSError:
+                return None
         try:
             s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
             s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
@@ -676,6 +715,10 @@ def starta_om():
     print("Kursappen har uppdaterats. Startar om ...")
     SERVER["server"].shutdown()
     SERVER["server"].server_close()
+    if I_DOCKER:
+        os.execv(sys.executable, [sys.executable, os.path.abspath(__file__), "--inte-oppna", "--vanta"])
+    if os.name == "nt" and lamna_over_till_docker():
+        os._exit(0)
     subprocess.Popen([sys.executable, os.path.abspath(__file__), "--inte-oppna", "--vanta"], cwd=KURS, **DOLT)
     os._exit(0)
 
@@ -709,9 +752,16 @@ class Webb(BaseHTTPRequestHandler):
 
     def do_GET(self):
         vag = self.path.split("?")[0]
+        if vag == "/api/innehall":
+            return self.svara(200, innehall())
+        if vag.startswith("/fil/"):
+            return self.skicka_fil(urllib.parse.unquote(vag[len("/fil/"):]))
         if vag == "/":
             with open(os.path.join(APPMAPP, "sidor", "index.html"), "rb") as f:
                 return self.svara(200, f.read(), "text/html; charset=utf-8")
+        if vag == "/markdown.js":
+            with open(os.path.join(APPMAPP, "sidor", "markdown.js"), "rb") as f:
+                return self.svara(200, f.read(), "text/javascript; charset=utf-8")
         if vag == "/api/status":
             return self.svara(200, KONTROLL.status())
         if vag == "/api/larare":
@@ -748,6 +798,17 @@ class Webb(BaseHTTPRequestHandler):
             threading.Thread(target=lambda: (time.sleep(0.3), os._exit(0)), daemon=True).start()
             return
         self.svara(404, {"fel": "finns inte"})
+
+    def skicka_fil(self, relativ):
+        """Läsning i appen: markdown, text och bilder från repot (inte .git eller filer utanför repot)."""
+        fil = os.path.realpath(os.path.join(KURS, relativ))
+        ext = os.path.splitext(fil)[1].lower()
+        typ = FILTYPER.get(ext) if ext or os.path.basename(fil).startswith("Dockerfile") else None
+        if (typ is None or not fil.startswith(os.path.realpath(KURS) + os.sep)
+                or os.sep + ".git" + os.sep in fil or not os.path.isfile(fil)):
+            return self.svara(404, {"fel": "finns inte"})
+        with open(fil, "rb") as f:
+            return self.svara(200, f.read(), typ)
 
     def handelser(self):
         self.send_response(200)
@@ -795,6 +856,52 @@ def autostart():
         pass
 
 
+FILTYPER = {".md": "text/markdown; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+            ".gif": "image/gif", ".webp": "image/webp", ".svg": "image/svg+xml",
+            **{e: "text/plain; charset=utf-8" for e in (".txt", ".py", ".yaml", ".yml", ".conf", ".json", ".js", ".html",
+                                                        ".css", ".sh", ".cmd", ".ps1", ".ini", ".toml", "")}}
+
+
+def rubrik(fil, standard):
+    """Första raden som börjar med '# ' i en markdown-fil."""
+    try:
+        with open(fil, encoding="utf-8", errors="replace") as f:
+            for rad in f:
+                if rad.startswith("# "):
+                    return rad[2:].strip()
+    except OSError:
+        pass
+    return standard
+
+
+def innehall():
+    """Kursens innehåll för läsningen i appen: README, guider och övningar i ordning."""
+    guider = []
+    gmapp = os.path.join(KURS, "guider")
+    if os.path.isdir(gmapp):
+        # Samma ordning som i guider/README.md, resten i bokstavsordning
+        try:
+            with open(os.path.join(gmapp, "README.md"), encoding="utf-8") as f:
+                ordning = re.findall(r"\(([\w-]+\.md)\)", f.read())
+        except OSError:
+            ordning = []
+        for namn in sorted(os.listdir(gmapp), key=lambda n: (ordning.index(n) if n in ordning else 999, n)):
+            if namn.endswith(".md") and namn != "README.md":
+                guider.append({"fil": f"guider/{namn}", "titel": rubrik(os.path.join(gmapp, namn), namn[:-3])})
+    ovningar = []
+    for nr, mapp, namn in KONTROLL.ovningar():
+        readme = f"{mapp}/README.md"
+        ovningar.append({"nr": nr, "mapp": mapp, "namn": namn,
+                         "readme": readme if os.path.isfile(os.path.join(KURS, readme)) else None})
+    extra = []
+    if os.path.isfile(os.path.join(KURS, "chatt", "README.md")):
+        extra.append({"fil": "chatt/README.md", "titel": "Chatten (övningarna i chatt/)"})
+    for fil in ("COMMANDS.md",):
+        if os.path.isfile(os.path.join(KURS, fil)):
+            extra.append({"fil": fil, "titel": rubrik(os.path.join(KURS, fil), fil)})
+    return {"readme": "README.md", "guider": guider, "ovningar": ovningar, "extra": extra}
+
+
 def redan_igang():
     try:
         with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/api/status", timeout=1) as r:
@@ -803,8 +910,25 @@ def redan_igang():
         return False
 
 
+def lamna_over_till_docker():
+    """På Windows körs Kursappen i Docker. Startas den med Python på datorn (en gammal genväg, gamla dashboard.cmd
+    eller en äldre Kursapp som startar om sig själv) lämnar den över till containern och avslutas."""
+    skript = os.path.join(KURS, "verktyg", "bakgrund.ps1")
+    if not os.path.isfile(skript):
+        return False
+    print("Kursappen körs nu i Docker. Startar den ...")
+    try:
+        subprocess.Popen(["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-ExecutionPolicy", "Bypass",
+                          "-File", skript, "-Loop" if "--inte-oppna" in sys.argv else "-Oppna"], cwd=KURS, **DOLT)
+    except OSError:
+        return False
+    return True
+
+
 def main():
     adress = f"http://localhost:{PORT}/"
+    if os.name == "nt" and not I_DOCKER and "--testa" not in sys.argv and lamna_over_till_docker():
+        return
     if "--testa" in sys.argv:
         # Samma kontroller som Kursappen och autorättningen på GitHub, en gång, i terminalen
         nummer = [a for a in sys.argv[sys.argv.index("--testa") + 1:] if not a.startswith("--")]
@@ -830,7 +954,7 @@ def main():
     server = None
     for _ in range(40 if "--vanta" in sys.argv else 1):
         try:
-            server = ThreadingHTTPServer(("127.0.0.1", PORT), Webb)
+            server = ThreadingHTTPServer(("0.0.0.0" if I_DOCKER else "127.0.0.1", PORT), Webb)
             break
         except OSError:
             time.sleep(0.5)  # den gamla versionen håller fortfarande porten
@@ -844,15 +968,19 @@ def main():
     print("Låt det här fönstret vara öppet. Stäng det för att avsluta appen.")
     threading.Thread(target=KONTROLL.arbeta, daemon=True).start()
     threading.Thread(target=bevaka, daemon=True).start()
-    threading.Thread(target=LARARE.loop, daemon=True).start()
-    threading.Thread(target=AUTOPUSH.loop, daemon=True).start()
-    threading.Thread(target=autostart, daemon=True).start()
+    if not I_DOCKER:
+        threading.Thread(target=AUTOPUSH.loop, daemon=True).start()
+        threading.Thread(target=autostart, daemon=True).start()
     # Kontrollera de övningar som har ändrats sedan förra gången appen körde (eller aldrig har kontrollerats)
     KONTROLL.kolla([nr for nr, mapp, _ in KONTROLL.ovningar()
                     if KONTROLL.resultat.get(nr, {}).get("signatur") != signatur(mapp) or KONTROLL.resultat.get(nr, {}).get("avbruten")])
-    if "--inte-oppna" not in sys.argv:
+    if "--inte-oppna" not in sys.argv and not I_DOCKER:
         webbrowser.open(adress)
     server.serve_forever()
+    # serve_forever slutar bara när appen startar om: vänta här tills starta_om har startat den nya versionen,
+    # annars avslutas programmet (och containern) innan dess
+    while True:
+        time.sleep(60)
 
 
 if __name__ == "__main__":

@@ -1,8 +1,8 @@
 # Python för nätverk
 
 Python är ett av de vanligaste språken för nätverk, drift och automatisering: det är kort att skriva, finns på nästan
-alla servrar och har allt för nätverk i standardbiblioteket. Du fick Python när du körde `installera.cmd`
-(om du inte redan hade det). Öppna ett nytt PowerShell-fönster efteråt, så finns kommandot `python`.
+alla servrar och har allt för nätverk i standardbiblioteket. Skriv `python --version` i PowerShell.
+Saknas Python: `winget install -e --id Python.Python.3.13`, och öppna sedan ett nytt PowerShell-fönster.
 
 ```powershell
 python --version        # eller: py --version

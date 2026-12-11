@@ -41,11 +41,13 @@ Mer om varför: [Git och GitHub](git-och-github.md).
 
 - **kontrollerar dina övningar varje gång du sparar en fil**, och visar vad som är klart och vad som är kvar
 - visar en förklaring när något inte är rätt än
-- skickar din progression till lärarens panel när ni är i klassrummet
-- tar emot lärarens **exit tickets** (korta quiz)
+- visar **all läsning**: README, guider och övningar, med en meny och sökning, så att du hittar rätt
+- sparar och pushar ditt arbete av sig själv några minuter efter att du har sparat
+
+Kursappen är **din egen**. Den skickar ingenting till läraren. Läraren ser bara det som är pushat till GitHub.
 
 Installera den en gång med **`installera.cmd`** i repomappen. Sedan startar du **Kursappen Docker** från Start-menyn,
-och den öppnas på **http://localhost:5283**. Den behöver Docker Desktop. Python hämtar `installera.cmd` åt dig.
+och den öppnas på **http://localhost:5283**. Den körs i Docker, så den behöver bara Docker Desktop.
 När läraren uppdaterar Kursappen (och du har hämtat med `git pull`) startar den om av sig själv.
 
 > När Kursappen kontrollerar en övning startar den **egna, tillfälliga kopior** av dina containrar, utan portar och med andra namn.
@@ -117,7 +119,7 @@ Bilder får vara högst 5 MB.
 | **Kursappen** | Varje gång du sparar | Alla uppgifter, med förklaring när något inte är rätt |
 | **`.\testa.cmd 05`** | När du kör det | Samma sak i terminalen. Bra innan du pushar |
 | **GitHub Actions** | Varje gång du pushar | Samma kontroller. Fliken **Actions** i din fork |
-| **Lärarpanelen** | När du pushar, och live i klassrummet | Hur långt du har kommit (aldrig dina filer) |
+| **Läraren** | När du (eller Kursappen) har pushat | Hur långt du har kommit på GitHub |
 
 Du kan pusha hur ofta du vill. Varje push rättas på nytt.
 
@@ -137,4 +139,3 @@ Du kan pusha hur ofta du vill. Varje push rättas på nytt.
 | Kursappen säger *Docker svarar inte* | Starta Docker Desktop och vänta tills valen i aktivitetsfältet slutar röra sig |
 | *Kunde inte hämta en image från Docker Hub* | Internet? Skolans nät kan stoppa Docker Hub. Visa läraren |
 | `git push` ger `403` | Du har klonat lärarens repo i stället för din fork. Se README, *Om något strular* |
-| Kursappen hittar inte lärarpanelen | Skriv in adressen som läraren visar under ⚙ Inställningar i Kursappen |
