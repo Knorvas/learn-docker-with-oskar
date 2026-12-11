@@ -1,0 +1,45 @@
+1. docker compose up -d --build
+
+Hypotes: Bygger en ny docker container med instruktionerna i compose.yaml. Vad jag tror allt gör:
+	docker = anropar docker och gör det möjligt att använda docker:s funktioner.
+	compose = vilken fil/containern som ska användas och i detta fallet är det compose filen, gissar på att det kan vara något annat, som "grill" som använder grill.yaml. Kanske är låst och måste vara compose och att filen måste vara compose.yaml.
+	up = Står för att den ska inte stängas av när du startar den, gör att containern fortsätter vara igång.
+	-d = detached, vilket betyder att terminalen inte är låst, vilket gör att du kan använda docker terminalen för att göra ändringar i containern.
+	--build = Att docker ska skapa/bygga en nytt eller återskapa en redan existerande container.
+
+Resultat: Något i den stilen jag sa skulle hända, inträffade. Känns som att jag fick allt rätt.
+
+2. docker compose ps
+
+Hypotes: Kollar statusen på alla active containrar.
+	docker = anropar docker och gör det möjligt att använda docker:s funktioner.
+	compose = vilken fil/container som ska användas och i detta fallet är det compose containern, gissar på att det kan vara något annat, som "grill" som använder grill.yaml. Kanske är låst och måste vara compose och att filen måste vara compose.yaml.
+	ps = Vet ej vad det står för, men det kommer kolla för dina aktiva containrar och ge status på dem.
+
+Resultat: Vad jag förväntade mig, kolla bilden.
+
+3. 'curl.exe -I http://localhost:8081' och 'curl.exe -I http://localhost:8082'
+
+Hypotes: Kollar om "hemsidorna"/servern kan nås som då har url:n 'http://localhost:8081' och 'http://localhost:8082'.
+	curl.exe = Inbyggd windows program som gör det möjligt att hämta saker från nätet.
+	-I = Vet inte, kanske "inspect" eller något för att kolla om det kan nås men inte köra något/göra något.
+	http://localhost:8081 = URL:n.
+		http:// = http web decrypting eller något, lite osäker faktiskt.
+		localhost = är bara ett annat sätt att skriva in din egna dators lokala men öppna för alla på samma nätverk om du är ansluten till ett.
+		8081/8082 är de två portarna som ska kollas/anropas/försöka nås.
+
+Resultat: Jag hade rätt i att den kollar hemsidan, men -I var inte rätt. curl.exe -I gjorde kort info om hemsidan som tid den var startad och vad den var baserad i (NGINX). -I hade jag fel på. curl.exe -h ger "-I, --head                   Show document info only" vilket jag tolkar som att -I endast ger base information.
+
+4. docker compose logs chattserver (kommer köra 'docker compose logs geektalks')
+
+Hypotes: Kommer ge loggar på containern med det namnet.
+	docker: redan förklarat
+	compose: redan förklarat
+	logs: säger till docker att printa logarna för containern som anges efter mellanslaget.
+	chatserver, geektalks eller vilket annat namn som helst i denna position förklarar för docker att använda den containern med det namnet:s logs.
+
+---
+
+Fråga: Varför har chattserver ingen portmappning i docker compose ps, medan klienterna har 8081->80?
+
+Svar: Varje klient måste ha sin egen, om servern hade sin egen och alla skulle ansluta till den hade alla hemsidor som Discord eller YouTube sett lika danna ut med noll rekommendationer för dig för det är vad ALLA kollar på och inte du, eller ALLA folks vänner och inte bara dina vänner. Det hade fungerat om du bara ska skriva till okända människor och allt tas bort när du går ut för det är vad du vill ha kan det vara bra. Annars kommer dessa typer av hemsidor inte fungera som de gör nu.

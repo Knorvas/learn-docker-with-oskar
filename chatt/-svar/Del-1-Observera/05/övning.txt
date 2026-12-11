@@ -1,0 +1,1 @@
+Servern måste automatiskt laddar om hemsidan (åt klienten) när något händer till servern/klienten.
